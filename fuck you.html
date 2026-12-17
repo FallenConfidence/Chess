@@ -1,0 +1,159 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>簡單計算機</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f1f3f6;
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+    }
+    .calculator {
+      width: min(340px, calc(100vw - 32px));
+      padding: 20px;
+      border-radius: 18px;
+      background: #20242b;
+      box-shadow: 0 12px 30px #0002;
+    }
+    #display {
+      width: 100%;
+      height: 76px;
+      margin-bottom: 16px;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #eef1f5;
+      color: #20242b;
+      font-size: 32px;
+      text-align: right;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    button {
+      min-height: 58px;
+      border: 0;
+      border-radius: 10px;
+      background: #3b424d;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.2); }
+    button:active { transform: scale(.97); }
+    .operator { background: #e18a36; }
+    .utility { background: #687586; }
+    .equals { background: #279b70; }
+    .zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <main class="calculator">
+    <input id="display" type="text" value="0" readonly aria-label="計算結果">
+    <div class="keys">
+      <button class="utility" data-action="clear">AC</button>
+      <button class="utility" data-action="delete">⌫</button>
+      <button class="operator" data-value="/">÷</button>
+      <button class="operator" data-value="*">×</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="operator" data-value="-">−</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="operator" data-value="+">+</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="equals" data-action="equals">=</button>
+
+      <button class="zero" data-value="0">0</button>
+      <button data-value=".">.</button>
+    </div>
+  </main>
+
+  <script>
+    const display = document.getElementById("display");
+    let expression = "";
+
+    function updateDisplay() {
+      display.value = expression || "0";
+    }
+
+    function calculate() {
+      if (!expression) return;
+      // 只允許數字、小數點、運算符號與空白，避免執行其他程式碼
+      if (!/^[0-9.+*/() -]+$/.test(expression)) {
+        display.value = "錯誤";
+        expression = "";
+        return;
+      }
+      try {
+        const result = Function('"use strict"; return (' + expression + ')')();
+        if (!Number.isFinite(result)) throw new Error("Invalid result");
+        expression = String(Number(result.toFixed(10)));
+        updateDisplay();
+      } catch {
+        display.value = "錯誤";
+        expression = "";
+      }
+    }
+
+    document.querySelector(".keys").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const action = button.dataset.action;
+      const value = button.dataset.value;
+
+      if (action === "clear") {
+        expression = "";
+        updateDisplay();
+      } else if (action === "delete") {
+        expression = expression.slice(0, -1);
+        updateDisplay();
+      } else if (action === "equals") {
+        calculate();
+      } else if (value) {
+        if (display.value === "錯誤") expression = "";
+        expression += value;
+        updateDisplay();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (/^[0-9.+*/()-]$/.test(event.key)) {
+        expression += event.key;
+        updateDisplay();
+      } else if (event.key === "Enter" || event.key === "=") {
+        calculate();
+      } else if (event.key === "Backspace") {
+        expression = expression.slice(0, -1);
+        updateDisplay();
+      } else if (event.key === "Escape") {
+        expression = "";
+        updateDisplay();
+      }
+    });
+  </script>
+</body>
+</html>
+'''
+
+path = Path("/mnt/data/simple_calculator.html")
+path.write_text(html, encoding="utf-8")
+print(f"已建立：{path}")
